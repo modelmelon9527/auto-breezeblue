@@ -3,7 +3,7 @@ from pathlib import Path
 
 acct = {
     "id": "gh",
-    "name": os.environ.get("BB_NAME") or "主号",
+    "name": "主号",
     "email": os.environ["BB_EMAIL"].strip(),
     "password": os.environ["BB_PASSWORD"],
     "cookie": "",
