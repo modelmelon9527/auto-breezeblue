@@ -1,0 +1,43 @@
+name: breezeblue-daily
+
+on:
+  schedule:
+    - cron: '5 0 * * *'   # UTC 00:05 = 北京 08:05
+    - cron: '5 4 * * *'   # UTC 04:05 = 北京 12:05，补跑，接口幂等
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 装依赖
+        run: pip install requests
+
+      - name: 生成 config.json
+        env:
+          BB_EMAIL: ${{ secrets.BB_EMAIL }}
+          BB_PASSWORD: ${{ secrets.BB_PASSWORD }}
+          BB_NAME: ${{ secrets.BB_NAME }}
+        run: python make_config.py
+
+      - name: 签到
+        run: python bb_checkin.py run
+
+      - name: 保活
+        if: github.event_name == 'schedule'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +"%Y-%m-%dT%H:%M:%SZ" > .alive
+          git add .alive
+          git commit -m "keepalive" || exit 0
+          git push
